@@ -32,6 +32,8 @@ struct ContentView: View {
             guard !Task.isCancelled else { return }
             await MainActor.run {
                 withAnimation {
+                    // I would read this as it favours hand and finger ease based on the scoring sorting
+                    // Maybe worth mentioning in the UI they are intentionally biased for typing ease so not to mislead the user
                     self.passwords = scoredPasswords.suffix(5)
                 }
             }
@@ -44,10 +46,11 @@ struct ContentView: View {
                 Section {
                     Slider(value: $wordCount.animation(), in: passwordLengthRange, step: passwordLengthStep) {
                     } minimumValueLabel: {
-                        Text("Weaker").font(.caption)
+                        Text("Weaker")
                     } maximumValueLabel: {
-                        Text("Stronger").font(.caption)
+                        Text("Stronger")
                     }
+                    .font(.caption)
                     .onChange(of: wordCount) { oldValue, newValue in
                         withAnimation {
                             passwords.removeAll()
@@ -58,23 +61,23 @@ struct ContentView: View {
                     Text("\(Int(entropyBits(forWordCount: Int(wordCount), fromList: generator.words.count))) bits of entropy").bold()
                     Text("\(entropyDescription(bits: Int(entropyBits(forWordCount: Int(wordCount), fromList: generator.words.count))))")
 
-                    if generating {
-                        ProgressView().id(UUID()).frame(maxWidth: .infinity, alignment: .center)
-                    } else {
-                        Button(passwords.isEmpty ? "Generate" : "Clear") {
-                            guard generating == false else {
-                                return
-                            }
-                            if passwords.isEmpty {
-                                generate()
-                            } else {
-                                withAnimation {
-                                    passwords.removeAll()
-                                }
+                    Button {
+                        if passwords.isEmpty {
+                            generate()
+                        } else {
+                            withAnimation {
+                                passwords.removeAll()
                             }
                         }
-                        .frame(maxWidth: .infinity, alignment: .center)
+                    } label: {
+                        if generating {
+                            ProgressView().id(UUID()).frame(maxWidth: .infinity, alignment: .center)
+                        } else {
+                            Text(passwords.isEmpty ? "Generate" : "Clear")
+                        }
                     }
+                    .disabled(generating)
+                    .frame(maxWidth: .infinity, alignment: .center)
                 }
                 
                 if passwords.isEmpty == false {
@@ -110,4 +113,8 @@ struct ContentView: View {
         guard listCount > 0 else { return 0.0 }
         return floor(log2(Double(listCount)) * Double(wordCount))
     }
+}
+
+#Preview {
+    ContentView()
 }
